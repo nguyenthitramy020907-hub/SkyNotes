@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bầu Trời Lời Nhắn - Starry Sky Messages</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts hỗ trợ tiếng Việt mềm mại, kiểu storybook -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            hand: ['Mali', 'cursive'],
+            sans: ['Quicksand', 'sans-serif'],
+          },
+          colors: {
+            indigoNight: '#12274B',
+            indigoDeep: '#0B1A34',
+            cloudLight: '#9AC6EB',
+            cloudMid: '#5D93C9',
+            cloudDark: '#234978',
+            starGold: '#FFE484',
+            starAmber: '#F7C948',
+            paperCream: '#FFFBF0',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0D1F3D;
+      font-family: 'Quicksand', sans-serif;
+    }
+
+    /* Nền bầu trời màu nước xanh chàm đậm có vân giấy */
+    .watercolor-sky {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(44, 82, 138, 0.55) 0%, transparent 45%),
+        radial-gradient(circle at 78% 18%, rgba(35, 69, 120, 0.5) 0%, transparent 42%),
+        radial-gradient(circle at 52% 62%, rgba(56, 102, 162, 0.42) 0%, transparent 50%),
+        linear-gradient(180deg, #0D1F3D 0%, #152E58 45%, #1E3E72 78%, #28528C 100%);
+    }
+
+    /* Lớp vân giấy màu nước (SVG noise subtle) */
+    .paper-texture {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      z-index: 2;
+    }
+
+    /* Hiệu ứng bụi sao li ti lấp lánh nền */
+    @keyframes twinkleTiny {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .tiny-star {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: twinkleTiny var(--dur, 4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      z-index: 3;
+    }
+
+    /* Ngôi sao lời nhắn vẽ tay */
+    @keyframes floatStar {
+      0%, 100% { transform: translate(-50%, -50%) translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translate(-50%, -50%) translateY(-7px) rotate(calc(var(--rot, 0deg) + 4deg)); }
+    }
+
+    @keyframes popInStar {
+      0% { transform: translate(-50%, -50%) scale(0) rotate(-30deg); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.18) rotate(8deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg)); opacity: 1; }
+    }
+
+    .star-node {
+      position: absolute;
+      cursor: pointer;
+      z-index: 15;
+      transform: translate(-50%, -50%);
+      transition: filter 0.25s ease, transform 0.25s ease;
+      animation: floatStar var(--float-dur, 5.5s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      padding: 6px;
+      border-radius: 9999px;
+    }
+
+    .star-node.is-new {
+      animation: popInStar 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, floatStar 5.5s ease-in-out 0.7s infinite;
+    }
+
+    .star-node:hover,
+    .star-node:focus-visible {
+      z-index: 25;
+      filter: drop-shadow(0 0 14px rgba(255, 228, 132, 0.95));
+      outline: none;
+    }
+
+    .star-node:hover svg {
+      transform: scale(1.16);
+    }
+
+    .star-node svg {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 3px 6px rgba(10, 22, 46, 0.45));
+    }
+
+    .star-owner-glow svg {
+      filter: drop-shadow(0 0 10px rgba(255, 232, 138, 0.9)) drop-shadow(0 0 20px rgba(255, 198, 92, 0.6));
+    }
+
+    /* Đám mây nhiều lớp trôi chậm ở đáy màn hình */
+    @keyframes cloudDriftLeft {
+      0%, 100% { transform: translateX(-1.5%); }
+      50% { transform: translateX(1.5%); }
+    }
+
+    @keyframes cloudDriftRight {
+      0%, 100% { transform: translateX(1.8%); }
+      50% { transform: translateX(-1.8%); }
+    }
+
+    .cloud-layer {
+      position: absolute;
+      bottom: -8px;
+      left: -4%;
+      width: 108%;
+      pointer-events: none;
+    }
+
+    .cloud-back {
+      z-index: 6;
+      animation: cloudDriftLeft 22s ease-in-out infinite;
+    }
+
+    .cloud-mid {
+      z-index: 8;
+      animation: cloudDriftRight 18s ease-in-out infinite;
+    }
+
+    .cloud-front {
+      z-index: 12;
+      animation: cloudDriftLeft 15s ease-in-out infinite;
+    }
+
+    /* Modal kiểu giấy màu nước */
+    .paper-card {
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255, 236, 179, 0.35), transparent 45%),
+        radial-gradient(circle at 90% 90%, rgba(169, 207, 240, 0.3), transparent 45%),
+        #FFFBF0;
+      border: 2px solid #E8DEC3;
+      box-shadow:
+        0 18px 45px rgba(7, 17, 38, 0.45),
+        inset 0 0 24px rgba(214, 195, 152, 0.25);
+    }
+
+    /* Thanh cuộn tinh tế */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(214, 195, 152, 0.18);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(102, 134, 176, 0.45);
+      border-radius: 999px;
+    }
+
+    /* Glass button hợp tone trời đêm */
+    .sky-pill {
+      background: rgba(16, 36, 70, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(173, 210, 242, 0.35);
+      box-shadow: 0 6px 20px rgba(6, 16, 34, 0.35);
+    }
+  </style>
+</head>
+<body class="text-slate-800 select-none">
+
+  <!-- Khung bầu trời chính -->
+  <div id="sky-root" class="watercolor-sky">
+    <!-- Bộ lọc vân giấy màu nước -->
+    <div class="paper-texture"></div>
+
+    <!-- Lớp bụi sao li ti nền -->
+    <div id="tiny-stars-layer" class="absolute inset-0 pointer-events-none z-[3]"></div>
+
+    <!-- Lớp chứa các ngôi sao lời nhắn -->
+    <div id="stars-layer" class="absolute inset-0 z-[15]"></div>
+
+    <!-- Các lớp mây tròn mềm mại màu xanh dương ở đáy màn hình (phong cách màu nước giống concept) -->
+    <svg class="cloud-layer cloud-back h-[26vh] sm:h-[30vh]" viewBox="0 0 1440 320" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cloudGradBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9DC9ED" />
+          <stop offset="60%" stop-color="#6DA3D6" />
+          <stop offset="100%" stop-color="#4B81B8" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#cloudGradBack)" d="M-20,170 C40,95 140,90 190,155 C245,95 365,105 405,175 C470,130 565,140 605,195 C675,115 805,110 855,170 C920,65 1100,55 1165,145 C1225,115 1300,125 1340,175 C1390,110 1460,115 1480,170 L1480,340 L-20,340 Z" opacity="0.92"/>
+    </svg>
+
+    <svg class="cloud-layer cloud-mid h-[20vh] sm:h-[23vh]" viewBox="0 0 1440 260" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cloudGradMid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#76AADC" />
+          <stop offset="65%" stop-color="#477DB5" />
+          <stop offset="100%" stop-color="#2E5D94" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#cloudGradMid)" d="M-30,135 C55,65 180,80 230,145 C305,95 430,110 475,160 C550,90 680,100 735,160 C820,85 955,95 1015,155 C1095,70 1245,80 1295,140 C1365,100 1440,105 1480,140 L1480,280 L-30,280 Z" opacity="0.94"/>
+    </svg>
+
+    <svg class="cloud-layer cloud-front h-[13vh] sm:h-[15vh]" viewBox="0 0 1440 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cloudGradFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#356199" />
+          <stop offset="100%" stop-color="#1E3F6E" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#cloudGradFront)" d="M-20,105 C80,35 220,55 290,115 C390,45 560,60 630,115 C740,55 900,70 970,110 C1060,25 1230,30 1300,95 C1370,65 1440,70 1480,100 L1480,200 L-20,200 Z"/>
+    </svg>
+
+    <!-- Thanh tiêu đề phía trên -->
+    <header class="absolute top-0 left-0 right-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5 pointer-events-none">
+      <!-- Tên bầu trời -->
+      <div class="sky-pill pointer-events-auto rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 max-w-[70vw] sm:max-w-md">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-300/20 border border-amber-200/50 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-starGold" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 2.8c1.1 0 2.5 6.4 3.4 7.1.9.6 7.6 0 8 1.1.4 1-4.8 5.2-5.1 6.3-.3 1.1 2.2 7.2 1.3 7.9-.9.7-6.4-2.9-7.6-2.9-1.2 0-6.7 3.6-7.6 2.9-.9-.7 1.6-6.8 1.3-7.9-.3-1.1-5.5-5.3-5.1-6.3.4-1.1 7.1-.5 8-1.1.9-.7 2.3-7.1 3.4-7.1z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="sky-title-text" class="font-hand font-bold text-starGold text-sm sm:text-lg leading-tight truncate">
+            Bầu Trời Lời Nhắn
+          </h1>
+          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs text-sky-100/85">
+            <span id="sky-owner-badge" class="truncate">Đang kết nối...</span>
+            <span class="opacity-50">•</span>
+            <span id="star-count-badge" class="shrink-0">0 ngôi sao</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Các nút điều hướng / hành động góc phải -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <!-- Nút duyệt sao (chỉ hiện cho Chủ trời) -->
+        <button id="btn-open-moderation" class="hidden sky-pill relative rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold text-amber-200 hover:bg-amber-400/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="hidden sm:inline">Xét duyệt</span>
+          <span id="pending-count-pill" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold leading-none">0</span>
+        </button>
+
+        <!-- Nút tạo / chuyển bầu trời -->
+        <button id="btn-open-menu" class="sky-pill rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold text-sky-100 hover:bg-sky-300/20 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span class="hidden sm:inline">Khoảng trời</span>
+        </button>
+
+        <!-- Nút chia sẻ -->
+        <button id="btn-share-sky" class="sky-pill rounded-2xl px-3 py-2 text-xs sm:text-sm font-semibold text-sky-100 hover:bg-sky-300/20 transition flex items-center gap-1.5" title="Chia sẻ liên kết bầu trời">
+          <svg class="w-4 h-4 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          <span class="hidden md:inline">Chia sẻ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Nút chính ở dưới giữa màn hình: Thả một ngôi sao -->
+    <div class="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none">
+      <button id="btn-open-compose" class="pointer-events-auto group relative inline-flex items-center gap-2.5 px-6 py-3 sm:px-7 sm:py-3.5 rounded-full font-hand font-bold text-base sm:text-lg text-indigoDeep bg-gradient-to-b from-[#FFF1A8] via-[#FFE06F] to-[#F3C144] border-2 border-[#FFF8D6] shadow-[0_8px_28px_rgba(255,224,111,0.45)] hover:shadow-[0_10px_34px_rgba(255,224,111,0.7)] hover:-translate-y-0.5 active:translate-y-0 transition-all">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-amber-800 transition-transform group-hover:rotate-12" viewBox="0 0 32 32" fill="currentColor">
+          <path d="M16 2.8c1.1 0 2.5 6.4 3.4 7.1.9.6 7.6 0 8 1.1.4 1-4.8 5.2-5.1 6.3-.3 1.1 2.2 7.2 1.3 7.9-.9.7-6.4-2.9-7.6-2.9-1.2 0-6.7 3.6-7.6 2.9-.9-.7 1.6-6.8 1.3-7.9-.3-1.1-5.5-5.3-5.1-6.3.4-1.1 7.1-.5 8-1.1.9-.7 2.3-7.1 3.4-7.1z"/>
+        </svg>
+        <span>Thả một ngôi sao</span>
+      </button>
+      <div id="user-quota-hint" class="sky-pill px-3 py-1 rounded-full text-[11px] text-sky-100/90 font-medium">
+        Bấm vào từng ngôi sao để đọc lời nhắn
+      </div>
+    </div>
+
+    <!-- Thông báo nhanh (Toast) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[92vw] max-w-md items-center"></div>
+  </div>
+
+  <!-- ================= MODAL 1: THẢ MỘT NGÔI SAO ================= -->
+  <div id="modal-compose" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-indigoDeep/65 backdrop-blur-sm">
+    <div class="paper-card w-full max-w-md rounded-3xl p-5 sm:p-6 relative animate-fade-in">
+      <button data-close="modal-compose" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-slate-700 flex items-center justify-center transition">✕</button>
+
+      <div class="flex items-center gap-2.5 mb-3">
+        <div class="w-9 h-9 rounded-full bg-amber-200/80 flex items-center justify-center">
+          <svg class="w-5 h-5 text-amber-700" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 2.8c1.1 0 2.5 6.4 3.4 7.1.9.6 7.6 0 8 1.1.4 1-4.8 5.2-5.1 6.3-.3 1.1 2.2 7.2 1.3 7.9-.9.7-6.4-2.9-7.6-2.9-1.2 0-6.7 3.6-7.6 2.9-.9-.7 1.6-6.8 1.3-7.9-.3-1.1-5.5-5.3-5.1-6.3.4-1.1 7.1-.5 8-1.1.9-.7 2.3-7.1 3.4-7.1z"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-hand font-bold text-xl text-indigoNight">Thả một ngôi sao mới</h2>
+          <p id="compose-quota-text" class="text-xs text-slate-600">Mỗi người được tự động thả tối đa 5 ngôi sao</p>
+        </div>
+      </div>
+
+      <form id="form-compose" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="input-author">Tên hoặc biệt danh của bạn</label>
+          <input id="input-author" type="text" maxlength="40" placeholder="Ví dụ: Mây Nhỏ, An, Kẻ Mộng Mơ..." class="w-full rounded-xl border border-[#DFD2B0] bg-white/85 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1" for="input-message">Lời nhắn gửi vào bầu trời</label>
+          <textarea id="input-message" rows="4" maxlength="450" required placeholder="Viết một lời chúc, một kỷ niệm, hoặc điều bạn muốn nhắn gửi..." class="w-full rounded-xl border border-[#DFD2B0] bg-white/85 px-3.5 py-2.5 text-sm font-hand leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"></textarea>
+          <div class="text-right text-[11px] text-slate-500 mt-0.5"><span id="char-count">0</span>/450</div>
+        </div>
+
+        <div id="compose-moderation-warning" class="hidden rounded-xl bg-amber-100 border border-amber-300 px-3 py-2 text-xs text-amber-900">
+          Bạn đã thả đủ <strong>5 ngôi sao</strong> tự động trên khoảng trời này. Ngôi sao mới sẽ được gửi vào danh sách <strong>chờ Chủ trời xét duyệt</strong> trước khi sáng lên bầu trời.
+        </div>
+
+        <button id="btn-submit-star" type="submit" class="w-full py-3 rounded-2xl font-hand font-bold text-base text-indigoDeep bg-gradient-to-b from-[#FFE98F] to-[#F3C144] border border-amber-300 shadow-md hover:brightness-105 active:scale-[0.99] transition">
+          Gửi sao
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 2: ĐỌC LỜI NHẮN & REPLY RIÊNG TƯ ================= -->
+  <div id="modal-star-detail" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-indigoDeep/65 backdrop-blur-sm">
+    <div class="paper-card w-full max-w-lg rounded-3xl p-5 sm:p-6 relative max-h-[88vh] flex flex-col">
+      <button data-close="modal-star-detail" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-slate-700 flex items-center justify-center transition">✕</button>
+
+      <!-- Header ngôi sao -->
+      <div class="flex items-start gap-3 pr-8 mb-3">
+        <div id="detail-star-icon" class="w-11 h-11 shrink-0 rounded-2xl bg-indigoNight/95 flex items-center justify-center shadow-inner">
+          <svg class="w-7 h-7 text-starGold" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 2.8c1.1 0 2.5 6.4 3.4 7.1.9.6 7.6 0 8 1.1.4 1-4.8 5.2-5.1 6.3-.3 1.1 2.2 7.2 1.3 7.9-.9.7-6.4-2.9-7.6-2.9-1.2 0-6.7 3.6-7.6 2.9-.9-.7 1.6-6.8 1.3-7.9-.3-1.1-5.5-5.3-5.1-6.3.4-1.1 7.1-.5 8-1.1.9-.7 2.3-7.1 3.4-7.1z"/>
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="detail-author" class="font-bold text-indigoNight text-base truncate">Ẩn danh</h3>
+            <span id="detail-owner-tag" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 text-amber-900 border border-amber-400">
+              👑 Chủ trời
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2 mt-0.5">
+            <p id="detail-time" class="text-[11px] text-slate-500"></p>
+            <button id="btn-delete-star" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 border border-rose-200 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span id="btn-delete-star-label">Xóa sao</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nội dung lời nhắn công khai -->
+      <div class="rounded-2xl bg-white/80 border border-[#E7DCC0] p-4 mb-4 shadow-inner overflow-y-auto custom-scroll max-h-[32vh]">
+        <p id="detail-message" class="font-hand text-base sm:text-lg text-slate-800 whitespace-pre-wrap leading-relaxed select-text"></p>
+      </div>
+
+      <!-- Khu vực Phản hồi (Reply) riêng tư -->
+      <div class="border-t border-[#E6D9B8] pt-3 flex-1 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-indigoNight">
+            <svg class="w-4 h-4 text-sky-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>Trò chuyện riêng tư</span>
+          </div>
+          <span class="text-[10px] text-slate-500">Chỉ Chủ lời nhắn &amp; Chủ trời thấy</span>
+        </div>
+
+        <!-- Danh sách reply khi có quyền xem -->
+        <div id="replies-authorized-view" class="hidden flex-1 flex flex-col min-h-0">
+          <div id="replies-list" class="space-y-2 overflow-y-auto custom-scroll pr-1 mb-3 max-h-[22vh]"></div>
+          <form id="form-reply" class="flex items-center gap-2 mt-auto">
+            <input id="input-reply" type="text" maxlength="250" required placeholder="Viết phản hồi riêng tư..." class="flex-1 rounded-xl border border-[#DFD2B0] bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigoNight text-starGold font-bold text-xs sm:text-sm hover:bg-cloudDark transition shrink-0">Gửi</button>
+          </form>
+        </div>
+
+        <!-- Thông báo khi người xem KHÔNG có quyền xem reply -->
+        <div id="replies-locked-view" class="hidden rounded-2xl bg-sky-50/90 border border-sky-200 px-3.5 py-3 text-center">
+          <p class="text-xs text-slate-600 font-medium">Phần trò chuyện riêng tư</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Chỉ người gửi ngôi sao này và Chủ trời mới có thể đọc &amp; phản hồi.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 3: BẢNG ĐIỀU KHIỂN XÉT DUYỆT (CHỦ TRỜI) ================= -->
+  <div id="modal-moderation" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-indigoDeep/65 backdrop-blur-sm">
+    <div class="paper-card w-full max-w-lg rounded-3xl p-5 sm:p-6 relative max-h-[85vh] flex flex-col">
+      <button data-close="modal-moderation" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-slate-700 flex items-center justify-center transition">✕</button>
+      <h2 class="font-hand font-bold text-xl text-indigoNight mb-1">Xét duyệt ngôi sao chờ</h2>
+      <p class="text-xs text-slate-600 mb-4">Các lời nhắn từ ngôi sao thứ 6 trở đi của mỗi người gửi sẽ nằm tại đây.</p>
+      <div id="moderation-list" class="space-y-3 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL 4: QUẢN LÝ & CHUYỂN KHOẢNG TRỜI ================= -->
+  <div id="modal-menu" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-indigoDeep/65 backdrop-blur-sm">
+    <div class="paper-card w-full max-w-md rounded-3xl p-5 sm:p-6 relative space-y-5">
+      <button data-close="modal-menu" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-slate-700 flex items-center justify-center transition">✕</button>
+
+      <div>
+        <h2 class="font-hand font-bold text-xl text-indigoNight">Khoảng trời của bạn</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Tạo bầu trời riêng để bạn bè thả lời nhắn, hoặc ghé thăm bầu trời khác.</p>
+      </div>
+
+      <!-- Tạo bầu trời mới -->
+      <form id="form-create-sky" class="rounded-2xl bg-amber-50/90 border border-amber-200 p-3.5 space-y-2.5">
+        <label class="block text-xs font-bold text-amber-900">Tạo khoảng trời riêng của bạn</label>
+        <input id="input-sky-name" type="text" maxlength="45" required placeholder="VD: Bầu trời sinh nhật của Minh" class="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-b from-[#FFE98F] to-[#F3C144] text-indigoDeep font-hand font-bold text-sm border border-amber-300 shadow-sm hover:brightness-105 transition">
+          Tạo
+        </button>
+      </form>
+
+      <!-- Ghé thăm bằng mã ID -->
+      <form id="form-join-sky" class="space-y-2">
+        <label class="block text-xs font-bold text-slate-700">Ghé thăm bầu trời khác (theo mã ID)</label>
+        <div class="flex gap-2">
+          <input id="input-join-sky" type="text" required placeholder="Nhập mã ID bầu trời (vd: demo)" class="flex-1 rounded-xl border border-[#DFD2B0] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigoNight text-white font-semibold text-sm hover:bg-cloudDark transition">Vào xem</button>
+        </div>
+      </form>
+
+      <!-- Nút quay lại khoảng trời mẫu -->
+      <div class="pt-2 border-t border-[#E6D9B8] flex items-center justify-between text-xs">
+        <span class="text-slate-500">Mã trời hiện tại: <strong id="current-sky-id-text" class="text-indigoNight select-all">demo</strong></span>
+        <button id="btn-go-demo" class="font-bold text-sky-700 hover:underline">Về bầu trời mẫu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT & FIREBASE ================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Cấu hình Firebase từ môi trường
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+    let app = null;
+    let db = null;
+    let auth = null;
+
+    // Trạng thái ứng dụng
+    const state = {
+      user: null,
+      userId: null,
+      skyId: new URLSearchParams(window.location.search).get('sky') || 'demo',
+      skyMeta: { title: 'Bầu Trời Mẫu', ownerId: 'demo-owner', ownerName: 'Chủ trời mẫu' },
+      stars: [],
+      selectedStarId: null,
+      replies: [],
+      unsubSky: null,
+      unsubStars: null,
+      unsubReplies: null,
+      newlyAddedIds: new Set(),
+      useLocalDemoFallback: false,
+    };
+
+    // Các mẫu ngôi sao vàng vẽ tay SVG giống phong cách concept
+    const STAR_SVGS = [
+      // Ngôi sao mập mềm mại
+      `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 6C34.8 6 38.2 19.2 40.4 20.9C42.6 22.6 56.2 21.8 57.2 24.4C58.2 27 47.4 35.8 46.6 38.5C45.8 41.2 50.8 53.8 48.6 55.6C46.4 57.4 34.9 49.9 32 49.9C29.1 49.9 17.6 57.4 15.4 55.6C13.2 53.8 18.2 41.2 17.4 38.5C16.6 35.8 5.8 27 6.8 24.4C7.8 21.8 21.4 22.6 23.6 20.9C25.8 19.2 29.2 6 32 6Z" fill="#FFE680" stroke="#F4CE52" stroke-width="2" stroke-linejoin="round"/>
+      </svg>`,
+      // Ngôi sao hơi nghiêng nét vẽ tay
+      `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M29.8 7.5C32.4 7.1 37.8 19.8 40.3 21.3C42.8 22.8 55.8 20.4 57.1 22.9C58.4 25.4 48.4 34.8 47.9 37.7C47.4 40.6 53.1 52.8 51.1 54.8C49.1 56.8 36.8 50.1 33.8 50.5C30.8 50.9 20.2 59.1 17.8 57.5C15.4 55.9 19.2 42.9 18 40.2C16.8 37.5 5.4 29.8 6.1 27C6.8 24.2 20.3 23.6 22.3 21.6C24.3 19.6 27.2 7.9 29.8 7.5Z" fill="#FFDF70" stroke="#F0C445" stroke-width="2" stroke-linejoin="round"/>
+      </svg>`,
+      // Ngôi sao 5 cánh bầu bĩnh
+      `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 7C35.2 7 39.2 19.8 41.8 21.7C44.4 23.6 57.5 23.4 58.2 26.2C58.9 29 48.4 37.5 47.6 40.6C46.8 43.7 51.2 56.1 48.7 57.8C46.2 59.5 35.1 52.1 32 52.1C28.9 52.1 17.8 59.5 15.3 57.8C12.8 56.1 17.2 43.7 16.4 40.6C15.6 37.5 5.1 29 5.8 26.2C6.5 23.4 19.6 23.6 22.2 21.7C24.8 19.8 28.8 7 32 7Z" fill="#FFF099" stroke="#F7D35C" stroke-width="2" stroke-linejoin="round"/>
+      </svg>`
+    ];
+
+    // Dữ liệu mẫu cho bầu trời Demo khi mới mở
+    const DEMO_STARS_SEED = [
+      {
+        id: 'demo-1',
+        authorName: 'Chủ trời mẫu',
+        authorId: 'demo-owner',
+        isOwnerPost: true,
+        message: 'Chào mừng bạn đến với Bầu Trời Lời Nhắn ✨ Mỗi lời nhắn bạn thả xuống sẽ biến thành một ngôi sao vàng lấp lánh. Bấm vào nút bên dưới để gửi ngôi sao của riêng bạn nhé!',
+        status: 'approved',
+        x: 24,
+        y: 28,
+        size: 62,
+        rot: -8,
+        variant: 0,
+        createdAt: Date.now() - 3600000 * 12,
+      },
+      {
+        id: 'demo-2',
+        authorName: 'Mây Nhỏ',
+        authorId: 'guest-may',
+        isOwnerPost: false,
+        message: 'Chúc mọi người ghé qua khoảng trời này luôn có một đêm thật bình yên và ngủ thật ngon.',
+        status: 'approved',
+        x: 53,
+        y: 44,
+        size: 54,
+        rot: 7,
+        variant: 1,
+        createdAt: Date.now() - 3600000 * 6,
+      },
+      {
+        id: 'demo-3',
+        authorName: 'Đom Đóm',
+        authorId: 'guest-domdom',
+        isOwnerPost: false,
+        message: 'Hôm nay mệt một chút cũng không sao, ngẩng lên vẫn còn cả bầu trời sao đang ôm lấy bạn.',
+        status: 'approved',
+        x: 79,
+        y: 30,
+        size: 46,
+        rot: -5,
+        variant: 2,
+        createdAt: Date.now() - 3600000 * 2,
+      },
+      {
+        id: 'demo-4',
+        authorName: 'Hạt Nắng',
+        authorId: 'guest-nang',
+        isOwnerPost: false,
+        message: 'Cảm ơn vì đã tạo ra một góc nhỏ dịu dàng như thế này giữa những ngày bận rộn.',
+        status: 'approved',
+        x: 36,
+        y: 56,
+        size: 48,
+        rot: 11,
+        variant: 0,
+        createdAt: Date.now() - 3600000 * 1,
+      },
+      {
+        id: 'demo-5',
+        authorName: 'An',
+        authorId: 'guest-an',
+        isOwnerPost: false,
+        message: 'Ước gì ngày mai trời sẽ thật trong và mọi điều tốt đẹp sẽ đến với tụi mình.',
+        status: 'approved',
+        x: 68,
+        y: 62,
+        size: 42,
+        rot: -10,
+        variant: 1,
+        createdAt: Date.now() - 1800000,
+      }
+    ];
+
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg, type = 'info') {
+      const container = $('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-indigoNight/90 text-sky-50 border-sky-300/40',
+        success: 'bg-emerald-900/90 text-emerald-50 border-emerald-300/40',
+        warn: 'bg-amber-900/90 text-amber-50 border-amber-300/40',
+      };
+      el.className = `px-4 py-2.5 rounded-2xl border backdrop-blur-md shadow-lg text-xs sm:text-sm font-medium text-center transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      const el = $(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = $(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function formatTime(ts) {
+      if (!ts) return 'Vừa xong';
+      const date = ts?.toDate ? ts.toDate() : new Date(ts);
+      return date.toLocaleString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        day: '2-digit',
+        month: '2-digit',
+      });
+    }
+
+    function isCurrentUserOwner() {
+      if (!state.userId) return false;
+      return state.skyMeta.ownerId === state.userId;
+    }
+
+    function getMyStarCountInSky() {
+      if (!state.userId) return 0;
+      return state.stars.filter((s) => s.authorId === state.userId && s.status !== 'rejected').length;
+    }
+
+    // Tạo bụi sao li ti nền cho giống tranh màu nước
+    function renderTinyStars() {
+      const layer = $('tiny-stars-layer');
+      layer.innerHTML = '';
+      for (let i = 0; i < 42; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'tiny-star';
+        const size = Math.random() * 4.5 + 2;
+        const isGold = Math.random() > 0.35;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${Math.random() * 96 + 2}%`;
+        dot.style.top = `${Math.random() * 72 + 4}%`;
+        dot.style.backgroundColor = isGold ? '#FFE88A' : '#FFFFFF';
+        dot.style.boxShadow = isGold ? '0 0 6px rgba(255,232,138,0.8)' : '0 0 4px rgba(255,255,255,0.6)';
+        dot.style.setProperty('--dur', `${3 + Math.random() * 4}s`);
+        dot.style.setProperty('--delay', `${Math.random() * 3}s`);
+        layer.appendChild(dot);
+      }
+    }
+
+    // Cập nhật giao diện header & badge
+    function updateHeaderUI() {
+      const approvedStars = state.stars.filter((s) => s.status === 'approved');
+      const pendingStars = state.stars.filter((s) => s.status === 'pending');
+
+      $('sky-title-text').textContent = state.skyMeta.title || 'Bầu Trời Lời Nhắn';
+      $('current-sky-id-text').textContent = state.skyId;
+      $('star-count-badge').textContent = `${approvedStars.length} ngôi sao`;
+
+      if (isCurrentUserOwner()) {
+        $('sky-owner-badge').textContent = '👑 Bạn là Chủ trời';
+        $('btn-open-moderation').classList.remove('hidden');
+        $('pending-count-pill').textContent = pendingStars.length;
+      } else {
+        $('sky-owner-badge').textContent = `Chủ trời: ${state.skyMeta.ownerName || 'Ẩn danh'}`;
+        $('btn-open-moderation').classList.add('hidden');
+      }
+
+      const myCount = getMyStarCountInSky();
+      if (isCurrentUserOwner()) {
+        $('user-quota-hint').textContent = 'Bạn là Chủ trời • Lời nhắn của bạn luôn có vương miện 👑';
+      } else if (myCount >= 5) {
+        $('user-quota-hint').textContent = `Bạn đã thả ${myCount} sao • Sao mới sẽ chờ Chủ trời duyệt`;
+      } else {
+        $('user-quota-hint').textContent = `Bạn đã thả ${myCount}/5 ngôi sao tự động trên trời này`;
+      }
+    }
+
+    // Vẽ các ngôi sao đã được duyệt lên bầu trời
+    function renderStars() {
+      const layer = $('stars-layer');
+      layer.innerHTML = '';
+      const approved = state.stars.filter((s) => s.status === 'approved');
+
+      approved.forEach((star, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isNew = state.newlyAddedIds.has(star.id);
+        btn.className = `star-node ${star.isOwnerPost ? 'star-owner-glow' : ''} ${isNew ? 'is-new' : ''}`;
+        btn.style.left = `${star.x}%`;
+        btn.style.top = `${star.y}%`;
+        btn.style.setProperty('--rot', `${star.rot || 0}deg`);
+        btn.style.setProperty('--float-dur', `${4.8 + (idx % 4) * 0.7}s`);
+        btn.style.setProperty('--delay', `${(idx % 5) * 0.35}s`);
+        btn.setAttribute('aria-label', `Lời nhắn của ${star.authorName}`);
+
+        const size = star.size || 46;
+        const svgHtml = STAR_SVGS[star.variant % STAR_SVGS.length];
+        btn.innerHTML = `
+          <div style="width:${size}px;height:${size}px;position:relative;">
+            ${svgHtml}
+            ${star.isOwnerPost ? `<span title="Lời nhắn của Chủ trời" style="position:absolute;top:-6px;right:-6px;font-size:14px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));">👑</span>` : ''}
+          </div>
+        `;
+
+        btn.addEventListener('click', () => openStarDetail(star));
+        layer.appendChild(btn);
+
+        if (isNew) {
+          setTimeout(() => state.newlyAddedIds.delete(star.id), 1200);
+        }
+      });
+
+      updateHeaderUI();
+    }
+
+    // Hiển thị danh sách chờ xét duyệt (Chủ trời)
+    function renderModerationList() {
+      const container = $('moderation-list');
+      const pending = state.stars.filter((s) => s.status === 'pending');
+      if (pending.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-sky-50 border border-sky-200 p-6 text-center text-sm text-slate-500">
+            Hiện không có ngôi sao nào đang chờ xét duyệt ✨
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      pending.forEach((star) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl bg-white/90 border border-[#DFD2B0] p-3.5 shadow-sm';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-bold text-sm text-indigoNight">${star.authorName || 'Ẩn danh'}</span>
+            <span class="text-[11px] text-slate-500">${formatTime(star.createdAt)}</span>
+          </div>
+          <p class="font-hand text-sm text-slate-700 mb-3 whitespace-pre-wrap">${star.message}</p>
+          <div class="flex items-center gap-2 justify-end">
+            <button data-reject="${star.id}" class="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 transition">Từ chối</button>
+            <button data-approve="${star.id}" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-emerald-900 bg-emerald-200 hover:bg-emerald-300 transition">Duyệt lên trời ⭐</button>
+          </div>
+        `;
+        card.querySelector(`[data-approve="${star.id}"]`).addEventListener('click', () => handleModerateStar(star.id, 'approved'));
+        card.querySelector(`[data-reject="${star.id}"]`).addEventListener('click', () => handleModerateStar(star.id, 'rejected'));
+        container.appendChild(card);
+      });
+    }
+
+    async function handleModerateStar(starId, decision) {
+      if (state.useLocalDemoFallback) {
+        const idx = state.stars.findIndex((s) => s.id === starId);
+        if (idx !== -1) {
+          if (decision === 'approved') {
+            state.stars[idx].status = 'approved';
+            state.newlyAddedIds.add(starId);
+          } else {
+            state.stars.splice(idx, 1);
+          }
+          renderStars();
+          renderModerationList();
+          showToast(decision === 'approved' ? 'Đã duyệt ngôi sao lên bầu trời!' : 'Đã từ chối lời nhắn.', 'success');
+        }
+        return;
+      }
+
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`, starId);
+        if (decision === 'approved') {
+          await updateDoc(ref, { status: 'approved' });
+          state.newlyAddedIds.add(starId);
+          showToast('Đã duyệt ngôi sao lên bầu trời! ✨', 'success');
+        } else {
+          await deleteDoc(ref);
+          showToast('Đã từ chối và gỡ lời nhắn.', 'info');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể cập nhật trạng thái ngôi sao.', 'warn');
+      }
+    }
+
+    // Mở chi tiết ngôi sao và kiểm tra quyền xem Reply riêng tư
+    let deleteConfirmTimer = null;
+
+    function resetDeleteButton() {
+      const btn = $('btn-delete-star');
+      const label = $('btn-delete-star-label');
+      if (deleteConfirmTimer) {
+        clearTimeout(deleteConfirmTimer);
+        deleteConfirmTimer = null;
+      }
+      if (btn) {
+        btn.dataset.confirming = 'false';
+        btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+        btn.classList.add('bg-rose-100', 'text-rose-700', 'border-rose-200', 'hover:bg-rose-200');
+      }
+      if (label) {
+        label.textContent = 'Xóa sao';
+      }
+    }
+
+    async function handleDeleteStar(starId) {
+      const star = state.stars.find((s) => s.id === starId);
+      if (!star) return;
+
+      const canDelete = isCurrentUserOwner() || star.authorId === state.userId;
+      if (!canDelete) {
+        showToast('Bạn không có quyền xóa ngôi sao này.', 'warn');
+        return;
+      }
+
+      if (state.useLocalDemoFallback) {
+        state.stars = state.stars.filter((s) => s.id !== starId);
+        closeModal('modal-star-detail');
+        renderStars();
+        showToast('Đã xóa ngôi sao khỏi bầu trời.', 'success');
+        return;
+      }
+
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`, starId);
+        await deleteDoc(ref);
+        closeModal('modal-star-detail');
+        showToast('Đã xóa ngôi sao khỏi bầu trời.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể xóa ngôi sao lúc này.', 'warn');
+      }
+    }
+
+    function openStarDetail(star) {
+      state.selectedStarId = star.id;
+      $('detail-author').textContent = star.authorName || 'Ẩn danh';
+      $('detail-time').textContent = formatTime(star.createdAt);
+      $('detail-message').textContent = star.message;
+
+      if (star.isOwnerPost) {
+        $('detail-owner-tag').classList.remove('hidden');
+      } else {
+        $('detail-owner-tag').classList.add('hidden');
+      }
+
+      // Kiểm tra quyền xóa: Chủ trời xóa được tất cả, người khác chỉ xóa được sao của mình
+      resetDeleteButton();
+      const canDelete = isCurrentUserOwner() || star.authorId === state.userId;
+      $('btn-delete-star').classList.toggle('hidden', !canDelete);
+
+      const canViewReplies = isCurrentUserOwner() || star.authorId === state.userId;
+      if (canViewReplies) {
+        $('replies-authorized-view').classList.remove('hidden');
+        $('replies-authorized-view').classList.add('flex');
+        $('replies-locked-view').classList.add('hidden');
+        subscribeReplies(star.id);
+      } else {
+        $('replies-authorized-view').classList.add('hidden');
+        $('replies-authorized-view').classList.remove('flex');
+        $('replies-locked-view').classList.remove('hidden');
+        if (state.unsubReplies) {
+          state.unsubReplies();
+          state.unsubReplies = null;
+        }
+      }
+
+      openModal('modal-star-detail');
+    }
+
+    function renderReplies() {
+      const list = $('replies-list');
+      if (state.replies.length === 0) {
+        list.innerHTML = `<p class="text-[11px] text-slate-400 italic text-center py-2">Chưa có phản hồi riêng tư nào. Hãy bắt đầu trò chuyện nhé!</p>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      state.replies.forEach((r) => {
+        const isMe = r.senderId === state.userId;
+        const item = document.createElement('div');
+        item.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+        item.innerHTML = `
+          <div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm ${isMe ? 'bg-indigoNight text-amber-50' : 'bg-sky-100 text-indigoNight border border-sky-200'}">
+            <div class="text-[10px] font-bold opacity-80 mb-0.5">${r.isOwner ? '👑 Chủ trời' : (r.senderName || 'Người gửi')}</div>
+            <p class="leading-snug">${r.text}</p>
+          </div>
+          <span class="text-[9px] text-slate-400 mt-0.5 px-1">${formatTime(r.createdAt)}</span>
+        `;
+        list.appendChild(item);
+      });
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function subscribeReplies(starId) {
+      if (state.unsubReplies) {
+        state.unsubReplies();
+        state.unsubReplies = null;
+      }
+
+      if (state.useLocalDemoFallback) {
+        state.replies = [];
+        renderReplies();
+        return;
+      }
+
+      const colRef = collection(db, 'artifacts', appId, 'public', 'data', `sky_replies_${state.skyId}_${starId}`);
+      state.unsubReplies = onSnapshot(
+        colRef,
+        (snap) => {
+          state.replies = snap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+          renderReplies();
+        },
+        (err) => {
+          console.error('Replies snapshot error:', err);
+        }
+      );
+    }
+
+    // Lắng nghe dữ liệu bầu trời hiện tại
+    async function loadSky(skyId) {
+      state.skyId = skyId.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'demo';
+
+      // Cập nhật URL không reload trang (tránh lỗi SecurityError khi chạy trong blob:/iframe)
+      if (window.location.protocol !== 'blob:') {
+        try {
+          const newUrl = new URL(window.location.href);
+          newUrl.searchParams.set('sky', state.skyId);
+          window.history.replaceState({}, '', newUrl.toString());
+        } catch (err) {
+          console.warn('Bỏ qua cập nhật URL trong môi trường preview:', err);
+        }
+      }
+
+      if (state.unsubSky) state.unsubSky();
+      if (state.unsubStars) state.unsubStars();
+
+      if (state.useLocalDemoFallback) {
+        state.skyMeta = { title: 'Bầu Trời Lời Nhắn (Mẫu)', ownerId: 'demo-owner', ownerName: 'Chủ trời mẫu' };
+        state.stars = [...DEMO_STARS_SEED];
+        renderStars();
+        return;
+      }
+
+      const skyDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'skies', state.skyId);
+      state.unsubSky = onSnapshot(
+        skyDocRef,
+        async (snap) => {
+          if (snap.exists()) {
+            state.skyMeta = snap.data();
+          } else {
+            // Nếu là bầu trời demo chưa tồn tại, tạo sẵn
+            const defaultMeta = {
+              title: state.skyId === 'demo' ? 'Bầu Trời Lời Nhắn (Mẫu)' : `Bầu trời #${state.skyId}`,
+              ownerId: state.skyId === 'demo' ? 'demo-owner' : state.userId,
+              ownerName: state.skyId === 'demo' ? 'Chủ trời mẫu' : 'Chủ trời',
+              createdAt: serverTimestamp(),
+            };
+            state.skyMeta = defaultMeta;
+            await setDoc(skyDocRef, defaultMeta);
+
+            // Seed các ngôi sao mẫu cho bầu trời demo
+            if (state.skyId === 'demo') {
+              const starsCol = collection(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`);
+              for (const seed of DEMO_STARS_SEED) {
+                const { id, ...rest } = seed;
+                await addDoc(starsCol, { ...rest, createdAt: serverTimestamp() });
+              }
+            }
+          }
+          updateHeaderUI();
+        },
+        (err) => {
+          console.error('Sky meta error:', err);
+        }
+      );
+
+      const starsColRef = collection(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`);
+      state.unsubStars = onSnapshot(
+        starsColRef,
+        (snap) => {
+          state.stars = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderStars();
+          if (!$('modal-moderation').classList.contains('hidden')) {
+            renderModerationList();
+          }
+        },
+        (err) => {
+          console.error('Stars snapshot error:', err);
+        }
+      );
+    }
+
+    // Khởi tạo Firebase Auth + Firestore
+    async function initApp() {
+      renderTinyStars();
+      setupEventListeners();
+
+      if (!firebaseConfig) {
+        state.useLocalDemoFallback = true;
+        state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
+        loadSky('demo');
+        return;
+      }
+
+      try {
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        state.user = auth.currentUser;
+        state.userId = auth.currentUser?.uid || crypto.randomUUID();
+        loadSky(state.skyId);
+      } catch (err) {
+        console.error('Firebase init fallback:', err);
+        state.useLocalDemoFallback = true;
+        state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
+        loadSky('demo');
+      }
+    }
+
+    // Gắn sự kiện UI
+    function setupEventListeners() {
+      // Đóng modal khi bấm nút X hoặc bấm ra nền ngoài
+      document.querySelectorAll('[data-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+      });
+
+      ['modal-compose', 'modal-star-detail', 'modal-moderation', 'modal-menu'].forEach((id) => {
+        $(id).addEventListener('click', (e) => {
+          if (e.target.id === id) closeModal(id);
+        });
+      });
+
+      // Mở modal thả sao
+      $('btn-open-compose').addEventListener('click', () => {
+        const myCount = getMyStarCountInSky();
+        const needsModeration = !isCurrentUserOwner() && myCount >= 5;
+        $('compose-moderation-warning').classList.toggle('hidden', !needsModeration);
+        $('compose-quota-text').textContent = isCurrentUserOwner()
+          ? 'Bạn là Chủ trời • Ngôi sao sẽ sáng ngay kèm vương miện 👑'
+          : `Bạn đã thả ${myCount}/5 ngôi sao tự động trên khoảng trời này`;
+        openModal('modal-compose');
+      });
+
+      // Đếm ký tự lời nhắn
+      $('input-message').addEventListener('input', (e) => {
+        $('char-count').textContent = e.target.value.length;
+      });
+
+      // Gửi ngôi sao mới
+      $('form-compose').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const authorName = $('input-author').value.trim() || (isCurrentUserOwner() ? 'Chủ trời' : 'Ẩn danh');
+        const message = $('input-message').value.trim();
+        if (!message) return;
+
+        const myCount = getMyStarCountInSky();
+        const isOwnerPost = isCurrentUserOwner();
+        const status = (!isOwnerPost && myCount >= 5) ? 'pending' : 'approved';
+
+        const newStar = {
+          authorName,
+          authorId: state.userId,
+          isOwnerPost,
+          message,
+          status,
+          x: Math.round(10 + Math.random() * 80),
+          y: Math.round(16 + Math.random() * 52),
+          size: Math.round(38 + Math.random() * 26),
+          rot: Math.round(-16 + Math.random() * 32),
+          variant: Math.floor(Math.random() * STAR_SVGS.length),
+          createdAt: state.useLocalDemoFallback ? Date.now() : serverTimestamp(),
+        };
+
+        if (state.useLocalDemoFallback) {
+          const id = 'local-' + Date.now();
+          state.stars.push({ id, ...newStar });
+          if (status === 'approved') state.newlyAddedIds.add(id);
+          renderStars();
+        } else {
+          try {
+            const starsCol = collection(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`);
+            const docRef = await addDoc(starsCol, newStar);
+            if (status === 'approved') state.newlyAddedIds.add(docRef.id);
+          } catch (err) {
+            console.error(err);
+            showToast('Có lỗi khi thả ngôi sao, thử lại nhé!', 'warn');
+            return;
+          }
+        }
+
+        $('input-message').value = '';
+        $('char-count').textContent = '0';
+        closeModal('modal-compose');
+        if (status === 'approved') {
+          showToast('Lời nhắn đã biến thành ngôi sao vàng trên bầu trời! ✨', 'success');
+        } else {
+          showToast('Bạn đã thả quá 5 sao. Lời nhắn đã gửi chờ Chủ trời duyệt!', 'warn');
+        }
+      });
+
+      // Gửi phản hồi riêng tư (Reply)
+      $('form-reply').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = $('input-reply').value.trim();
+        if (!text || !state.selectedStarId) return;
+
+        const replyData = {
+          text,
+          senderId: state.userId,
+          senderName: isCurrentUserOwner() ? 'Chủ trời' : 'Chủ lời nhắn',
+          isOwner: isCurrentUserOwner(),
+          createdAt: state.useLocalDemoFallback ? Date.now() : serverTimestamp(),
+        };
+
+        if (state.useLocalDemoFallback) {
+          state.replies.push(replyData);
+          renderReplies();
+        } else {
+          try {
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', `sky_replies_${state.skyId}_${state.selectedStarId}`);
+            await addDoc(colRef, replyData);
+          } catch (err) {
+            console.error(err);
+            showToast('Không thể gửi phản hồi lúc này.', 'warn');
+            return;
+          }
+        }
+        $('input-reply').value = '';
+      });
+
+      // Mở bảng xét duyệt Chủ trời
+      $('btn-open-moderation').addEventListener('click', () => {
+        renderModerationList();
+        openModal('modal-moderation');
+      });
+
+      // Mở menu quản lý khoảng trời
+      $('btn-open-menu').addEventListener('click', () => openModal('modal-menu'));
+
+      // Nút xóa ngôi sao (xác nhận 2 bước, không dùng confirm())
+      $('btn-delete-star').addEventListener('click', () => {
+        const btn = $('btn-delete-star');
+        const label = $('btn-delete-star-label');
+        if (btn.dataset.confirming === 'true') {
+          resetDeleteButton();
+          handleDeleteStar(state.selectedStarId);
+        } else {
+          btn.dataset.confirming = 'true';
+          label.textContent = 'Xác nhận xóa?';
+          btn.classList.remove('bg-rose-100', 'text-rose-700', 'border-rose-200', 'hover:bg-rose-200');
+          btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+          deleteConfirmTimer = setTimeout(resetDeleteButton, 4000);
+        }
+      });
+
+      // Tạo khoảng trời mới làm Chủ trời
+      $('form-create-sky').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = $('input-sky-name').value.trim();
+        if (!title) return;
+
+        const newSkyId = 'sky-' + Math.random().toString(36).slice(2, 8);
+        const skyMeta = {
+          title,
+          ownerId: state.userId,
+          ownerName: 'Bạn',
+          createdAt: serverTimestamp(),
+        };
+
+        if (state.useLocalDemoFallback) {
+          state.skyId = newSkyId;
+          state.skyMeta = { ...skyMeta, createdAt: Date.now() };
+          state.stars = [];
+          renderStars();
+        } else {
+          try {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'skies', newSkyId), skyMeta);
+            await loadSky(newSkyId);
+          } catch (err) {
+            console.error(err);
+            showToast('Không thể tạo bầu trời mới.', 'warn');
+            return;
+          }
+        }
+
+        $('input-sky-name').value = '';
+        closeModal('modal-menu');
+        showToast('Đã tạo khoảng trời riêng! Bạn là Chủ trời tại đây 👑', 'success');
+      });
+
+      // Ghé thăm bầu trời bằng ID
+      $('form-join-sky').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const targetId = $('input-join-sky').value.trim();
+        if (!targetId) return;
+        loadSky(targetId);
+        $('input-join-sky').value = '';
+        closeModal('modal-menu');
+        showToast(`Đang ghé thăm bầu trời: ${targetId}`);
+      });
+
+      // Quay về bầu trời mẫu
+      $('btn-go-demo').addEventListener('click', () => {
+        loadSky('demo');
+        closeModal('modal-menu');
+      });
+
+      // Chia sẻ liên kết bầu trời (dùng execCommand tương thích iframe)
+      $('btn-share-sky').addEventListener('click', () => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?sky=${encodeURIComponent(state.skyId)}`;
+        const temp = document.createElement('textarea');
+        temp.value = shareUrl;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('Đã sao chép link bầu trời để gửi cho bạn bè! ✨', 'success');
+        } catch {
+          showToast(`Mã bầu trời của bạn là: ${state.skyId}`);
+        }
+        temp.remove();
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
