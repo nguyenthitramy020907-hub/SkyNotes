@@ -477,19 +477,27 @@
     import {
       getFirestore,
       doc,
-      getDoc,
       setDoc,
       addDoc,
       updateDoc,
       deleteDoc,
       collection,
       onSnapshot,
-      serverTimestamp
+      serverTimestamp,
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
     // Cấu hình Firebase từ môi trường
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "AIzaSyAla-MboszffIHFLndSu_nbA6ZP-neqYiQ",
+          authDomain: "skynotes-8f152.firebaseapp.com",
+          projectId: "skynotes-8f152",
+          storageBucket: "skynotes-8f152.firebasestorage.app",
+          messagingSenderId: "254207749888",
+          appId: "1:254207749888:web:396655732df690bb8a0de5",
+          measurementId: "G-JBBKXJJS6V"
+        };
 
     let app = null;
     let db = null;
@@ -731,17 +739,17 @@
       $('star-count-badge').textContent = `${approvedStars.length} ngôi sao`;
 
       if (isCurrentUserOwner()) {
-        $('sky-owner-badge').textContent = '👑 Bạn là Chủ trời';
+        $('sky-owner-badge').textContent = '👑 Đây là bầu trời của bạn';
         $('btn-open-moderation').classList.remove('hidden');
         $('pending-count-pill').textContent = pendingStars.length;
       } else {
-        $('sky-owner-badge').textContent = `Chủ trời: ${state.skyMeta.ownerName || 'Ẩn danh'}`;
+        $('sky-owner-badge').textContent = 'Bầu trời của t';
         $('btn-open-moderation').classList.add('hidden');
       }
 
       const myCount = getMyStarCountInSky();
       if (isCurrentUserOwner()) {
-        $('user-quota-hint').textContent = 'Bạn là Chủ trời • Lời nhắn của bạn luôn có vương miện 👑';
+        $('user-quota-hint').textContent = 'Đây là bầu trời của bạn • Lời nhắn của bạn luôn có vương miện 👑';
       } else if (myCount >= 5) {
         $('user-quota-hint').textContent = `Bạn đã thả ${myCount} sao • Sao mới sẽ chờ Chủ trời duyệt`;
       } else {
