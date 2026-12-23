@@ -457,15 +457,15 @@
       <form id="form-join-sky" class="space-y-2">
         <label class="block text-xs font-bold text-slate-700">Ghé thăm bầu trời khác (theo mã ID)</label>
         <div class="flex gap-2">
-          <input id="input-join-sky" type="text" required placeholder="Nhập mã ID bầu trời (vd: demo)" class="flex-1 rounded-xl border border-[#DFD2B0] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+          <input id="input-join-sky" type="text" required placeholder="Nhập mã ID bầu trời (vd: DUMA)" class="flex-1 rounded-xl border border-[#DFD2B0] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-indigoNight text-white font-semibold text-sm hover:bg-cloudDark transition">Vào xem</button>
         </div>
       </form>
 
-      <!-- Nút quay lại khoảng trời mẫu -->
+      <!-- Hiển thị mã trời hiện tại -->
       <div class="pt-2 border-t border-[#E6D9B8] flex items-center justify-between text-xs">
-        <span class="text-slate-500">Mã trời hiện tại: <strong id="current-sky-id-text" class="text-indigoNight select-all">demo</strong></span>
-        <button id="btn-go-demo" class="font-bold text-sky-700 hover:underline">Về bầu trời mẫu</button>
+        <span class="text-slate-500">Mã trời hiện tại: <strong id="current-sky-id-text" class="text-indigoNight select-all">DUMA</strong></span>
+        <button id="btn-go-demo" class="font-bold text-sky-700 hover:underline">Về vườn Muy</button>
       </div>
     </div>
   </div>
@@ -496,11 +496,12 @@
     let auth = null;
 
     // Trạng thái ứng dụng
+    const DEFAULT_SKY_ID = 'DUMA';
     const state = {
       user: null,
       userId: null,
-      skyId: new URLSearchParams(window.location.search).get('sky') || 'demo',
-      skyMeta: { title: 'Bầu Trời Mẫu', ownerId: 'demo-owner', ownerName: 'Chủ trời mẫu' },
+      skyId: new URLSearchParams(window.location.search).get('sky') || DEFAULT_SKY_ID,
+      skyMeta: { title: 'Muy', ownerId: '', ownerName: 'Chủ trời' },
       stars: [],
       selectedStarId: null,
       replies: [],
@@ -947,7 +948,7 @@
 
     // Lắng nghe dữ liệu bầu trời hiện tại
     async function loadSky(skyId) {
-      state.skyId = skyId.trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'demo';
+      state.skyId = skyId.trim().replace(/[^a-zA-Z0-9_-]/g, '') || DEFAULT_SKY_ID;
 
       // Cập nhật URL không reload trang (tránh lỗi SecurityError khi chạy trong blob:/iframe)
       if (window.location.protocol !== 'blob:') {
@@ -964,8 +965,8 @@
       if (state.unsubStars) state.unsubStars();
 
       if (state.useLocalDemoFallback) {
-        state.skyMeta = { title: 'Bầu Trời Lời Nhắn (Mẫu)', ownerId: 'demo-owner', ownerName: 'Chủ trời mẫu' };
-        state.stars = [...DEMO_STARS_SEED];
+        state.skyMeta = { title: 'Muy', ownerId: state.userId, ownerName: 'Chủ trời' };
+        state.stars = [];
         renderStars();
         return;
       }
@@ -977,24 +978,14 @@
           if (snap.exists()) {
             state.skyMeta = snap.data();
           } else {
-            // Nếu là bầu trời demo chưa tồn tại, tạo sẵn
             const defaultMeta = {
-              title: state.skyId === 'demo' ? 'Bầu Trời Lời Nhắn (Mẫu)' : `Bầu trời #${state.skyId}`,
-              ownerId: state.skyId === 'demo' ? 'demo-owner' : state.userId,
-              ownerName: state.skyId === 'demo' ? 'Chủ trời mẫu' : 'Chủ trời',
+              title: state.skyId === DEFAULT_SKY_ID ? 'Muy' : `Bầu trời #${state.skyId}`,
+              ownerId: state.userId,
+              ownerName: 'Chủ trời',
               createdAt: serverTimestamp(),
             };
             state.skyMeta = defaultMeta;
             await setDoc(skyDocRef, defaultMeta);
-
-            // Seed các ngôi sao mẫu cho bầu trời demo
-            if (state.skyId === 'demo') {
-              const starsCol = collection(db, 'artifacts', appId, 'public', 'data', `sky_stars_${state.skyId}`);
-              for (const seed of DEMO_STARS_SEED) {
-                const { id, ...rest } = seed;
-                await addDoc(starsCol, { ...rest, createdAt: serverTimestamp() });
-              }
-            }
           }
           updateHeaderUI();
         },
@@ -1027,7 +1018,7 @@
       if (!firebaseConfig) {
         state.useLocalDemoFallback = true;
         state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
-        loadSky('demo');
+        loadSky(state.skyId);
         return;
       }
 
@@ -1049,7 +1040,7 @@
         console.error('Firebase init fallback:', err);
         state.useLocalDemoFallback = true;
         state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
-        loadSky('demo');
+        loadSky(state.skyId);
       }
     }
 
@@ -1235,9 +1226,9 @@
         showToast(`Đang ghé thăm bầu trời: ${targetId}`);
       });
 
-      // Quay về bầu trời mẫu
+      // Quay về vườn Muy
       $('btn-go-demo').addEventListener('click', () => {
-        loadSky('demo');
+        loadSky(DEFAULT_SKY_ID);
         closeModal('modal-menu');
       });
 
