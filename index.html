@@ -348,7 +348,7 @@
         </div>
 
         <div id="compose-moderation-warning" class="hidden rounded-xl bg-amber-100 border border-amber-300 px-3 py-2 text-xs text-amber-900">
-          Bạn đã thả đủ <strong>5 ngôi sao</strong> tự động trên khoảng trời này. Ngôi sao mới sẽ được gửi vào danh sách <strong>chờ Chủ trời xét duyệt</strong> trước khi sáng lên bầu trời.
+          Bạn đã thả đủ <strong>5 ngôi sao</strong> tự động trên khoảng trời này. Ngôi sao mới sẽ được gửi vào danh sách <strong>chờ Người gom sao xét duyệt</strong> trước khi sáng lên bầu trời.
         </div>
 
         <button id="btn-submit-star" type="submit" class="w-full py-3 rounded-2xl font-hand font-bold text-base text-indigoDeep bg-gradient-to-b from-[#FFE98F] to-[#F3C144] border border-amber-300 shadow-md hover:brightness-105 active:scale-[0.99] transition">
@@ -374,7 +374,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <h3 id="detail-author" class="font-bold text-indigoNight text-base truncate">Ẩn danh</h3>
             <span id="detail-owner-tag" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 text-amber-900 border border-amber-400">
-              👑 Chủ trời
+              👑 Người gom sao
             </span>
           </div>
           <div class="flex items-center justify-between gap-2 mt-0.5">
@@ -403,7 +403,7 @@
             </svg>
             <span>Trò chuyện riêng tư</span>
           </div>
-          <span class="text-[10px] text-slate-500">Chỉ Chủ lời nhắn &amp; Chủ trời thấy</span>
+          <span class="text-[10px] text-slate-500">Chỉ Người gieo sao &amp; Người gom sao thấy</span>
         </div>
 
         <!-- Danh sách reply khi có quyền xem -->
@@ -418,13 +418,13 @@
         <!-- Thông báo khi người xem KHÔNG có quyền xem reply -->
         <div id="replies-locked-view" class="hidden rounded-2xl bg-sky-50/90 border border-sky-200 px-3.5 py-3 text-center">
           <p class="text-xs text-slate-600 font-medium">Phần trò chuyện riêng tư</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Chỉ người gửi ngôi sao này và Chủ trời mới có thể đọc &amp; phản hồi.</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Chỉ Người gieo sao này và Người gom sao mới có thể đọc &amp; phản hồi.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================= MODAL 3: BẢNG ĐIỀU KHIỂN XÉT DUYỆT (CHỦ TRỜI) ================= -->
+  <!-- ================= MODAL 3: BẢNG ĐIỀU KHIỂN XÉT DUYỆT (NGƯỜI GOM SAO) ================= -->
   <div id="modal-moderation" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-indigoDeep/65 backdrop-blur-sm">
     <div class="paper-card w-full max-w-lg rounded-3xl p-5 sm:p-6 relative max-h-[85vh] flex flex-col">
       <button data-close="modal-moderation" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-slate-700 flex items-center justify-center transition">✕</button>
@@ -509,7 +509,7 @@
       user: null,
       userId: null,
       skyId: new URLSearchParams(window.location.search).get('sky') || DEFAULT_SKY_ID,
-      skyMeta: { title: 'Muy', ownerId: '', ownerName: 'Chủ trời' },
+      skyMeta: { title: 'Muy', ownerId: '', ownerName: 'Người gom sao' },
       stars: [],
       selectedStarId: null,
       replies: [],
@@ -540,7 +540,7 @@
     const DEMO_STARS_SEED = [
       {
         id: 'demo-1',
-        authorName: 'Chủ trời mẫu',
+        authorName: 'Người gom sao mẫu',
         authorId: 'demo-owner',
         isOwnerPost: true,
         message: 'Chào mừng bạn đến với Bầu Trời Lời Nhắn ✨ Mỗi lời nhắn bạn thả xuống sẽ biến thành một ngôi sao vàng lấp lánh. Bấm vào nút bên dưới để gửi ngôi sao của riêng bạn nhé!',
@@ -743,7 +743,7 @@
         $('btn-open-moderation').classList.remove('hidden');
         $('pending-count-pill').textContent = pendingStars.length;
       } else {
-        $('sky-owner-badge').textContent = 'Bầu trời của t';
+        $('sky-owner-badge').textContent = 'Welcome';
         $('btn-open-moderation').classList.add('hidden');
       }
 
@@ -751,7 +751,7 @@
       if (isCurrentUserOwner()) {
         $('user-quota-hint').textContent = 'Đây là bầu trời của bạn • Lời nhắn của bạn luôn có vương miện 👑';
       } else if (myCount >= 5) {
-        $('user-quota-hint').textContent = `Bạn đã thả ${myCount} sao • Sao mới sẽ chờ Chủ trời duyệt`;
+        $('user-quota-hint').textContent = `Bạn đã thả ${myCount} sao • Sao mới sẽ chờ Người gom sao duyệt`;
       } else {
         $('user-quota-hint').textContent = `Bạn đã thả ${myCount}/5 ngôi sao tự động trên trời này`;
       }
@@ -780,7 +780,7 @@
         btn.innerHTML = `
           <div style="width:${size}px;height:${size}px;position:relative;">
             ${svgHtml}
-            ${star.isOwnerPost ? `<span title="Lời nhắn của Chủ trời" style="position:absolute;top:-6px;right:-6px;font-size:14px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));">👑</span>` : ''}
+            ${star.isOwnerPost ? `<span title="Lời nhắn của Người gom sao" style="position:absolute;top:-6px;right:-6px;font-size:14px;filter:drop-shadow(0 2px 3px rgba(0,0,0,0.45));">👑</span>` : ''}
           </div>
         `;
 
@@ -964,7 +964,7 @@
         item.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
         item.innerHTML = `
           <div class="max-w-[85%] rounded-2xl px-3 py-2 text-xs sm:text-sm ${isMe ? 'bg-indigoNight text-amber-50' : 'bg-sky-100 text-indigoNight border border-sky-200'}">
-            <div class="text-[10px] font-bold opacity-80 mb-0.5">${r.isOwner ? '👑 Chủ trời' : (r.senderName || 'Người gửi')}</div>
+            <div class="text-[10px] font-bold opacity-80 mb-0.5">${r.isOwner ? '👑 Người gom sao' : (r.senderName || 'Người gieo sao')}</div>
             <p class="leading-snug">${r.text}</p>
           </div>
           <span class="text-[9px] text-slate-400 mt-0.5 px-1">${formatTime(r.createdAt)}</span>
@@ -1029,7 +1029,7 @@
           state.skyMeta = {
             title: state.skyId === DEFAULT_SKY_ID ? 'Muy' : `Bầu trời #${state.skyId}`,
             ownerId: state.userId,
-            ownerName: 'Chủ trời',
+            ownerName: 'Người gom sao',
             createdAt: Date.now(),
           };
           state.stars = [];
@@ -1050,7 +1050,7 @@
             const defaultMeta = {
               title: state.skyId === DEFAULT_SKY_ID ? 'Muy' : `Bầu trời #${state.skyId}`,
               ownerId: state.userId,
-              ownerName: 'Chủ trời',
+              ownerName: 'Người gom sao',
               createdAt: serverTimestamp(),
             };
             state.skyMeta = defaultMeta;
@@ -1132,7 +1132,7 @@
         const needsModeration = !isCurrentUserOwner() && myCount >= 5;
         $('compose-moderation-warning').classList.toggle('hidden', !needsModeration);
         $('compose-quota-text').textContent = isCurrentUserOwner()
-          ? 'Bạn là Chủ trời • Ngôi sao sẽ sáng ngay kèm vương miện 👑'
+          ? 'Bạn là Người gom sao • Ngôi sao sẽ sáng ngay kèm vương miện 👑'
           : `Bạn đã thả ${myCount}/5 ngôi sao tự động trên khoảng trời này`;
         openModal('modal-compose');
       });
@@ -1145,7 +1145,7 @@
       // Gửi ngôi sao mới
       $('form-compose').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const authorName = $('input-author').value.trim() || (isCurrentUserOwner() ? 'Chủ trời' : 'Ẩn danh');
+        const authorName = $('input-author').value.trim() || (isCurrentUserOwner() ? 'Người gom sao' : 'Ẩn danh');
         const message = $('input-message').value.trim();
         if (!message) return;
 
@@ -1191,7 +1191,7 @@
         if (status === 'approved') {
           showToast('Lời nhắn đã biến thành ngôi sao vàng trên bầu trời! ✨', 'success');
         } else {
-          showToast('Bạn đã thả quá 5 sao. Lời nhắn đã gửi chờ Chủ trời duyệt!', 'warn');
+          showToast('Bạn đã thả quá 5 sao. Lời nhắn đã gửi chờ Người gom sao duyệt!', 'warn');
         }
       });
 
@@ -1204,7 +1204,7 @@
         const replyData = {
           text,
           senderId: state.userId,
-          senderName: isCurrentUserOwner() ? 'Chủ trời' : 'Chủ lời nhắn',
+          senderName: isCurrentUserOwner() ? 'Người gom sao' : 'Người gieo sao',
           isOwner: isCurrentUserOwner(),
           createdAt: state.useLocalDemoFallback ? Date.now() : serverTimestamp(),
         };
@@ -1229,7 +1229,7 @@
         $('input-reply').value = '';
       });
 
-      // Mở bảng xét duyệt Chủ trời
+      // Mở bảng xét duyệt Người gom sao
       $('btn-open-moderation').addEventListener('click', () => {
         renderModerationList();
         openModal('modal-moderation');
@@ -1295,7 +1295,7 @@
 
         $('input-sky-name').value = '';
         closeModal('modal-menu');
-        showToast('Đã tạo khoảng trời riêng! Bạn là Chủ trời tại đây 👑', 'success');
+        showToast('Đã tạo khoảng trời riêng! Bạn là Người gom sao tại đây 👑', 'success');
       });
 
       // Ghé thăm bầu trời bằng ID
