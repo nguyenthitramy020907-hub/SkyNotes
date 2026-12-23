@@ -605,6 +605,50 @@
     // Helpers
     const $ = (id) => document.getElementById(id);
 
+    // Lưu & đọc dữ liệu localStorage khi chạy không có Firebase (vd: GitHub Pages chưa gắn config)
+    const LOCAL_STORE_PREFIX = 'skynotes_v1_';
+
+    function getLocalSkyData(skyId) {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORE_PREFIX + skyId);
+        if (raw) return JSON.parse(raw);
+      } catch (err) {
+        console.warn('Không đọc được localStorage:', err);
+      }
+      return null;
+    }
+
+    function saveLocalSkyData(skyId, data) {
+      try {
+        localStorage.setItem(LOCAL_STORE_PREFIX + skyId, JSON.stringify(data));
+      } catch (err) {
+        console.warn('Không lưu được localStorage:', err);
+      }
+    }
+
+    function getLocalUserId() {
+      const key = LOCAL_STORE_PREFIX + 'uid';
+      try {
+        let uid = localStorage.getItem(key);
+        if (!uid) {
+          uid = 'local-user-' + Math.random().toString(36).slice(2, 10);
+          localStorage.setItem(key, uid);
+        }
+        return uid;
+      } catch {
+        return 'local-user-' + Math.random().toString(36).slice(2, 10);
+      }
+    }
+
+    function persistCurrentLocalSky() {
+      if (!state.useLocalDemoFallback) return;
+      saveLocalSkyData(state.skyId, {
+        skyMeta: state.skyMeta,
+        stars: state.stars,
+        repliesByStar: state.repliesByStar || {},
+      });
+    }
+
     function showToast(msg, type = 'info') {
       const container = $('toast-container');
       const el = document.createElement('div');
@@ -787,6 +831,7 @@
           } else {
             state.stars.splice(idx, 1);
           }
+          persistCurrentLocalSky();
           renderStars();
           renderModerationList();
           showToast(decision === 'approved' ? 'Đã duyệt ngôi sao lên bầu trời!' : 'Đã từ chối lời nhắn.', 'success');
@@ -842,6 +887,8 @@
 
       if (state.useLocalDemoFallback) {
         state.stars = state.stars.filter((s) => s.id !== starId);
+        if (state.repliesByStar) delete state.repliesByStar[starId];
+        persistCurrentLocalSky();
         closeModal('modal-star-detail');
         renderStars();
         showToast('Đã xóa ngôi sao khỏi bầu trời.', 'success');
@@ -926,7 +973,7 @@
       }
 
       if (state.useLocalDemoFallback) {
-        state.replies = [];
+        state.replies = (state.repliesByStar && state.repliesByStar[starId]) ? state.repliesByStar[starId] : [];
         renderReplies();
         return;
       }
@@ -965,8 +1012,22 @@
       if (state.unsubStars) state.unsubStars();
 
       if (state.useLocalDemoFallback) {
-        state.skyMeta = { title: 'Muy', ownerId: state.userId, ownerName: 'Chủ trời' };
-        state.stars = [];
+        const saved = getLocalSkyData(state.skyId);
+        if (saved && saved.skyMeta) {
+          state.skyMeta = saved.skyMeta;
+          state.stars = Array.isArray(saved.stars) ? saved.stars : [];
+          state.repliesByStar = saved.repliesByStar || {};
+        } else {
+          state.skyMeta = {
+            title: state.skyId === DEFAULT_SKY_ID ? 'Muy' : `Bầu trời #${state.skyId}`,
+            ownerId: state.userId,
+            ownerName: 'Chủ trời',
+            createdAt: Date.now(),
+          };
+          state.stars = [];
+          state.repliesByStar = {};
+          persistCurrentLocalSky();
+        }
         renderStars();
         return;
       }
@@ -1017,7 +1078,7 @@
 
       if (!firebaseConfig) {
         state.useLocalDemoFallback = true;
-        state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
+        state.userId = getLocalUserId();
         loadSky(state.skyId);
         return;
       }
@@ -1039,7 +1100,7 @@
       } catch (err) {
         console.error('Firebase init fallback:', err);
         state.useLocalDemoFallback = true;
-        state.userId = 'local-user-' + Math.random().toString(36).slice(2, 8);
+        state.userId = getLocalUserId();
         loadSky(state.skyId);
       }
     }
@@ -1102,6 +1163,7 @@
           const id = 'local-' + Date.now();
           state.stars.push({ id, ...newStar });
           if (status === 'approved') state.newlyAddedIds.add(id);
+          persistCurrentLocalSky();
           renderStars();
         } else {
           try {
@@ -1140,7 +1202,11 @@
         };
 
         if (state.useLocalDemoFallback) {
-          state.replies.push(replyData);
+          if (!state.repliesByStar) state.repliesByStar = {};
+          if (!state.repliesByStar[state.selectedStarId]) state.repliesByStar[state.selectedStarId] = [];
+          state.repliesByStar[state.selectedStarId].push(replyData);
+          state.replies = state.repliesByStar[state.selectedStarId];
+          persistCurrentLocalSky();
           renderReplies();
         } else {
           try {
@@ -1198,7 +1264,16 @@
           state.skyId = newSkyId;
           state.skyMeta = { ...skyMeta, createdAt: Date.now() };
           state.stars = [];
+          state.repliesByStar = {};
+          persistCurrentLocalSky();
           renderStars();
+          if (window.location.protocol !== 'blob:') {
+            try {
+              const newUrl = new URL(window.location.href);
+              newUrl.searchParams.set('sky', state.skyId);
+              window.history.replaceState({}, '', newUrl.toString());
+            } catch {}
+          }
         } else {
           try {
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'skies', newSkyId), skyMeta);
